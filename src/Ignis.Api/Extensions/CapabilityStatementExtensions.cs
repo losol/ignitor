@@ -40,7 +40,8 @@ public static class CapabilityStatementExtensions
                     provider.GetRequiredService<ServerVersion>(),
                     FHIRVersion.N4_0_1),
                 provider.GetRequiredService<ISupportedProfileCatalog>(),
-                provider.GetRequiredService<IOptions<CapabilityStatementSettings>>().Value));
+                provider.GetRequiredService<IOptions<CapabilityStatementSettings>>().Value,
+                provider.GetRequiredService<FhirStoreSettings>().HasStore));
 
         return services;
     }

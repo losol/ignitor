@@ -10,6 +10,7 @@ using Hl7.Fhir.Model;
 using Hl7.Fhir.Rest;
 using Hl7.Fhir.Specification.Terminology;
 
+using Ignis.Api.Conventions;
 using Ignis.Api.Extensions;
 using Ignis.Auth;
 using Ignis.Terminology;
@@ -28,7 +29,7 @@ namespace Ignis.Api.Controllers;
 /// </summary>
 [Route("fhir"), ApiController]
 [Authorize(AuthenticationSchemes = AuthConstants.ApiScheme)]
-public class TerminologyController(IValueSetExpansionService expansion, IFhirService fhirService) : ControllerBase
+public class TerminologyController(IValueSetExpansionService expansion) : ControllerBase
 {
     /// <summary>Expand a ValueSet by canonical <c>url</c> (GET query parameters).</summary>
     [HttpGet("ValueSet/$expand"), Tags("Terminology")]
@@ -39,14 +40,17 @@ public class TerminologyController(IValueSetExpansionService expansion, IFhirSer
     public Task<FhirResponse> ExpandFromBody(Parameters parameters) => RunExpandAsync(parameters);
 
     /// <summary>Expand a stored ValueSet by id, with optional <c>filter</c>/paging from the query.</summary>
-    [HttpGet("ValueSet/{id}/$expand"), Tags("Terminology")]
-    public Task<FhirResponse> ExpandById(string id) => ExpandStoredAsync(id, BuildFromQuery());
+    [HttpGet("ValueSet/{id}/$expand"), Tags("Terminology"), RequiresFhirStore]
+    public Task<FhirResponse> ExpandById(string id, [FromServices] IFhirService fhirService) =>
+        ExpandStoredAsync(fhirService, id, BuildFromQuery());
 
     /// <summary>Expand a stored ValueSet by id, with modifier parameters from a POSTed <c>Parameters</c> body.</summary>
-    [HttpPost("ValueSet/{id}/$expand"), Tags("Terminology")]
-    public Task<FhirResponse> ExpandByIdFromBody(string id, Parameters parameters) => ExpandStoredAsync(id, parameters);
+    [HttpPost("ValueSet/{id}/$expand"), Tags("Terminology"), RequiresFhirStore]
+    public Task<FhirResponse> ExpandByIdFromBody(
+        string id, Parameters parameters, [FromServices] IFhirService fhirService) =>
+        ExpandStoredAsync(fhirService, id, parameters);
 
-    private async Task<FhirResponse> ExpandStoredAsync(string id, Parameters parameters)
+    private async Task<FhirResponse> ExpandStoredAsync(IFhirService fhirService, string id, Parameters parameters)
     {
         // {id} in the path identifies the target ValueSet; a competing url/valueSet in the
         // request is malformed or conflicting client input. Modifier params (filter, count, …) are fine.

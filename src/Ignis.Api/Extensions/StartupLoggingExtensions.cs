@@ -16,10 +16,13 @@ public static class StartupLoggingExtensions
     /// </summary>
     public static void LogStartupConfig(
         this WebApplication app,
+        FhirStoreSettings fhirStoreSettings,
         AuthSettings authSettings,
         ForwardedHeadersSettings forwardedHeadersSettings)
     {
         app.Logger.LogInformation("Starting Ignis API.");
+
+        app.Logger.LogInformation("FHIR store: {Provider}.", fhirStoreSettings.Provider);
 
         app.Logger.LogInformation(
             "Issuer: {Issuer}.",

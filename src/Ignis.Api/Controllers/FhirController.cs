@@ -10,27 +10,25 @@ using System.Net;
 using Hl7.Fhir.Model;
 using Hl7.Fhir.Rest;
 
-using Microsoft.AspNetCore.Authorization;
+using Ignis.Api.Conventions;
+
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 
-using Spark.Engine;
 using Spark.Engine.Core;
 using Spark.Engine.Extensions;
 using Spark.Engine.Service;
 
 namespace Ignis.Api.Controllers;
 
-[Route("fhir"), ApiController, EnableCors]
+[Route("fhir"), ApiController, EnableCors, RequiresFhirStore]
 public class FhirController : ControllerBase
 {
     private readonly IFhirService _fhirService;
-    private readonly SparkSettings _settings;
 
-    public FhirController(IFhirService fhirService, SparkSettings settings)
+    public FhirController(IFhirService fhirService)
     {
         _fhirService = fhirService ?? throw new ArgumentNullException(nameof(fhirService));
-        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
     // ============= Instance Level Interactions
@@ -159,22 +157,6 @@ public class FhirController : ControllerBase
     }
 
     // ============= Whole System Interactions
-
-    /// <summary>Get the server's CapabilityStatement (conformance metadata).</summary>
-    [HttpGet, Route("metadata"), Tags("System")]
-    [AllowAnonymous]
-    public async Task<FhirResponse> Metadata()
-    {
-        return await _fhirService.CapabilityStatementAsync(_settings.Version).ConfigureAwait(false);
-    }
-
-    /// <summary>Get the server's CapabilityStatement via HTTP OPTIONS.</summary>
-    [HttpOptions, Route(""), Tags("System")]
-    [AllowAnonymous]
-    public async Task<FhirResponse> Options()
-    {
-        return await _fhirService.CapabilityStatementAsync(_settings.Version).ConfigureAwait(false);
-    }
 
     /// <summary>Execute a transaction or batch Bundle.</summary>
     [HttpPost, Route(""), Tags("System")]

@@ -10,6 +10,7 @@ using System.Net;
 using Hl7.Fhir.Model;
 
 using Ignis.Api.Configuration;
+using Ignis.Api.Conventions;
 using Ignis.Api.Extensions;
 using Ignis.Api.Filters;
 using Ignis.Api.Services.BackgroundTasks;
@@ -27,7 +28,7 @@ using Spark.Engine.Core;
 
 namespace Ignis.Api.Controllers;
 
-[Route("fhir"), ApiController]
+[Route("fhir"), ApiController, RequiresFhirStore]
 [Authorize(AuthenticationSchemes = AuthConstants.ApiScheme)]
 public class ImportController(
     BackgroundTaskQueue backgroundTaskQueue,

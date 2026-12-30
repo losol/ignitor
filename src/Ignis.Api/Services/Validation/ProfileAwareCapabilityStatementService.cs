@@ -21,16 +21,19 @@ public sealed class ProfileAwareCapabilityStatementService : ICapabilityStatemen
     private readonly CapabilityStatementService _inner;
     private readonly ISupportedProfileCatalog _catalog;
     private readonly CapabilityStatementSettings _settings;
+    private readonly bool _hasFhirStore;
     private readonly Lazy<CapabilityStatement> _enriched;
 
     public ProfileAwareCapabilityStatementService(
         CapabilityStatementService inner,
         ISupportedProfileCatalog catalog,
-        CapabilityStatementSettings settings)
+        CapabilityStatementSettings settings,
+        bool hasFhirStore)
     {
         _inner = inner ?? throw new ArgumentNullException(nameof(inner));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _hasFhirStore = hasFhirStore;
         _enriched = new Lazy<CapabilityStatement>(Build);
     }
 
@@ -47,7 +50,11 @@ public sealed class ProfileAwareCapabilityStatementService : ICapabilityStatemen
         DescribeImplementation(statement);
 
         foreach (var rest in statement.Rest)
+        {
+            if (!_hasFhirStore)
+                RemoveStoreCapabilities(rest);
             AdvertiseOperations(rest);
+        }
 
         // The catalog resolves package StructureDefinitions asynchronously; block once here.
         // It runs a single time, and the work is in-memory after packages load at startup.
@@ -76,6 +83,16 @@ public sealed class ProfileAwareCapabilityStatementService : ICapabilityStatemen
         // description is 1..1 once implementation is present
         statement.Implementation ??= new CapabilityStatement.ImplementationComponent();
         statement.Implementation.Description = _settings.ImplementationDescription;
+    }
+
+    /// <summary>Keeps the resource types, but none of the interactions, searches or operations on stored resources.</summary>
+    private static void RemoveStoreCapabilities(CapabilityStatement.RestComponent rest)
+    {
+        rest.Interaction.Clear();
+        rest.Operation.Clear();
+        rest.Resource = rest.Resource
+            .Select(resource => new CapabilityStatement.ResourceComponent { TypeElement = resource.TypeElement })
+            .ToList();
     }
 
     private static void AdvertiseOperations(CapabilityStatement.RestComponent rest)

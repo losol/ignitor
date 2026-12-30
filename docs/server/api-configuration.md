@@ -33,11 +33,16 @@ Host-header allow-list. The committed [appsettings.json](../../src/Ignis.Api/app
 
 ## StoreSettings
 
-MongoDB connection for the FHIR store (resources, history).
+The FHIR store (resources, history).
 
-| Key                              | Required | Default                           | Notes                          |
-| -------------------------------- | -------- | --------------------------------- | ------------------------------ |
-| `StoreSettings:ConnectionString` | yes      | `mongodb://localhost:27017/ignis` | MongoDB URI with database name |
+| Key                              | Required | Default                           | Notes                                                     |
+| -------------------------------- | -------- | --------------------------------- | --------------------------------------------------------- |
+| `StoreSettings:Provider`         | no       | `MongoDB`                         | `MongoDB`, or `None` to run without a store               |
+| `StoreSettings:ConnectionString` | yes      | `mongodb://localhost:27017/ignis` | MongoDB URI with database name. Not used when `None`      |
+
+With `None`, the server offers only what works from the FHIR packages: `$validate`, `$expand`
+by `url` or inline ValueSet, `StructureDefinition/$profiles`, `$packages` and `/fhir/metadata`.
+All other FHIR endpoints answer `404`. `AuthSettings` still needs MongoDB.
 
 ## AuthSettings
 
@@ -88,10 +93,13 @@ Boolean gates for endpoints that are off by default. Defense-in-depth on top of 
 
 ### Anonymous validation
 
-`$validate` reads only the posted body, never the store, so a demo server can offer it
-without accounts. The flag opens exactly two endpoints — `$validate` (type and instance
-level) and `StructureDefinition/$profiles`, which a validator UI needs for the profile
-list and which exposes no canonical `/fhir/metadata` does not already advertise.
+`$validate` never returns stored resources, so a demo server can offer it without accounts.
+Profiles that are not in a package are looked up in the store, so anonymous callers can
+validate against stored profiles and see their rules in the findings.
+
+The flag opens exactly two endpoints — `$validate` (type and instance level) and
+`StructureDefinition/$profiles`, which a validator UI needs for the profile list and which
+exposes no canonical `/fhir/metadata` does not already advertise.
 
 The Web app gates the same thing with `IGNIS_WEB_FEATURES_VALIDATION_ANONYMOUS` — both
 sides must be set, see [web-configuration.md](./web-configuration.md#feature-flags).

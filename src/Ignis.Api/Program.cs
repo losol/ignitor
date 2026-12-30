@@ -83,10 +83,12 @@ builder.Services.AddCors(options =>
     }));
 
 // Register the FHIR store
-builder.Services.AddFhirStore(builder.Configuration);
+var fhirStoreSettings = builder.Services.AddFhirStore(builder.Configuration);
 
 // Register Spark FHIR engine (also registers controllers + FHIR formatters)
 builder.Services.AddFhirWithMvc(sparkSettings);
+if (!fhirStoreSettings.HasStore)
+    builder.RemoveFhirStoreFeatures();
 
 // Register structural profile validation ($validate against IG profiles)
 builder.Services.Configure<ProfileValidationSettings>(builder.Configuration.GetSection("ProfileValidationSettings"));
@@ -156,6 +158,6 @@ app.MapControllers();
 app.MapHub<OperationProgressHub>("/hubs/operations");
 app.MapGet("/healthz", () => Results.Ok("ok")).AllowAnonymous();
 
-app.LogStartupConfig(authSettings, forwardedHeadersSettings);
+app.LogStartupConfig(fhirStoreSettings, authSettings, forwardedHeadersSettings);
 
 app.Run();

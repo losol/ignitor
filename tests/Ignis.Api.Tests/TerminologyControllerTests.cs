@@ -14,6 +14,10 @@ using Hl7.Fhir.Model;
 using Hl7.Fhir.Serialization;
 using Hl7.Fhir.Specification.Terminology;
 
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+using Spark.Engine.Service;
+
 using Xunit;
 
 // Avoid clash with Hl7.Fhir.Model.Task
@@ -54,6 +58,21 @@ public class TerminologyControllerTests : IClassFixture<IntegrationFixture>, IAs
     public async Task Expand_ByUrl_FromPackages_ReturnsCodes()
     {
         var response = await _client.GetAsync($"/fhir/ValueSet/$expand?url={Uri.EscapeDataString(GenderValueSet)}", CT);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var expanded = _deserializer.Deserialize<ValueSet>(await response.Content.ReadAsStringAsync(CT));
+        CodesOf(expanded).Should().BeEquivalentTo(new[] { "male", "female", "other", "unknown" });
+    }
+
+    [Fact]
+    public async Task Expand_ByUrl_WithoutFhirService_ReturnsCodes()
+    {
+        using var factory = _fixture.Factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.RemoveAll<IFhirService>()));
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = _client.DefaultRequestHeaders.Authorization;
+
+        var response = await client.GetAsync($"/fhir/ValueSet/$expand?url={Uri.EscapeDataString(GenderValueSet)}", CT);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var expanded = _deserializer.Deserialize<ValueSet>(await response.Content.ReadAsStringAsync(CT));
